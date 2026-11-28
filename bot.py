@@ -7,7 +7,7 @@ from telegram import Bot, Update, InlineKeyboardButton, InlineKeyboardMarkup, We
 from telegram.ext import Application, CommandHandler, ContextTypes
 
 TOKEN=os.getenv("BOT_TOKEN","").strip()
-URL=os.getenv("PUBLIC_URL","").rstrip("/")
+URL=(os.getenv("PUBLIC_URL") or os.getenv("RENDER_EXTERNAL_URL", "")).rstrip("/")
 DB=os.getenv("DB_PATH","jin_stars.db")
 if not TOKEN or not URL.startswith("https://"):
     raise RuntimeError("Configure BOT_TOKEN et PUBLIC_URL HTTPS dans Render.")
