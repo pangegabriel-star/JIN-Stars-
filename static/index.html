@@ -1,0 +1,121 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JIN STARS</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{margin:0;padding:20px;background:#0b1022;color:white;font-family:Arial}
+main{max-width:500px;margin:auto}
+h1{color:#ffd36b}
+.card{background:#1b2949;padding:18px;margin:14px 0;border-radius:16px}
+button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:12px;background:#ffd36b;font-weight:bold}
+.tabs{display:flex;gap:8px}
+.tabs button{background:#344363;color:white}
+.hidden{display:none}
+.muted{color:#bac5df}
+</style>
+</head>
+<body>
+<main>
+<h1>⭐ JIN STARS</h1>
+<div class="card">
+<p class="muted">TON SOLDE</p>
+<h2 id="coins">Chargement...</h2>
+<p id="profile">Bienvenue !</p>
+</div>
+<div class="tabs">
+<button data-tab="home">Jeu</button>
+<button data-tab="cards">Cartes</button>
+<button data-tab="rank">Classement</button>
+</div>
+<section id="home">
+<div class="card">
+<h3>🎁 Bonus quotidien</h3>
+<p>Gagne 20 JIN COINS chaque jour.</p>
+<button id="daily">Récupérer +20</button>
+</div>
+<div class="card">
+<h3>🧠 Défi express</h3>
+<p>Quelle est la devise du jeu ?</p>
+<button id="quiz">STAR · +5 points</button>
+</div>
+</section>
+<section id="cards" class="hidden">
+<h3>🎴 Collection virtuelle</h3>
+<div id="cardlist"></div>
+<p class="muted">Cartes de démonstration, pas des NFT blockchain.</p>
+</section>
+<section id="rank" class="hidden">
+<h3>🏆 Classement</h3>
+<div id="leaders"></div>
+</section>
+<p class="muted">Les JIN COINS sont des points de jeu sans valeur monétaire. Ils ne sont pas convertibles en argent ou en Telegram Stars.</p>
+</main>
+<script>
+const tg=window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+const init=tg.initData;
+async function api(path,method="GET",body){
+ const r=await fetch(path,{
+  method,
+  headers:{"Content-Type":"application/json","X-Telegram-Init-Data":init},
+  body:body?JSON.stringify(body):undefined
+ });
+ if(!r.ok)throw Error("Ouvre le jeu depuis Telegram.");
+ return r.json();
+}
+async function refresh(){
+ try{
+  const d=await api("/api/state");
+  document.getElementById("coins").textContent=d.player.coins+" JIN COINS";
+  document.getElementById("profile").textContent=d.player.first_name+" · Niveau "+d.player.level;
+ }catch(e){
+  document.getElementById("profile").textContent=e.message;
+ }
+}
+document.getElementById("daily").onclick=async()=>{
+ try{
+  const d=await api("/api/daily","POST");
+  alert(d.message);
+  refresh();
+ }catch(e){alert(e.message);}
+};
+document.getElementById("quiz").onclick=async()=>{
+ try{
+  const d=await api("/api/play","POST",{answer:"STAR"});
+  alert(d.message);
+  refresh();
+ }catch(e){alert(e.message);}
+};
+document.querySelectorAll("[data-tab]").forEach(b=>{
+ b.onclick=async()=>{
+  document.querySelectorAll("section").forEach(s=>s.classList.add("hidden"));
+  document.getElementById(b.dataset.tab).classList.remove("hidden");
+  if(b.dataset.tab==="cards")loadCards();
+  if(b.dataset.tab==="rank")loadRank();
+ };
+});
+async function loadCards(){
+ try{
+  const d=await api("/api/cards");
+  document.getElementById("cardlist").innerHTML=d.cards.map(c=>
+   `<div class="card">${c.emoji} ${c.name} — ${c.rarity}</div>`
+  ).join("");
+ }catch(e){alert(e.message);}
+}
+async function loadRank(){
+ try{
+  const d=await api("/api/leaderboard");
+  document.getElementById("leaders").innerHTML=d.players.map((p,i)=>
+   `<div class="card">${i+1}. ${p.first_name} — ${p.coins} coins</div>`
+  ).join("")||"Aucun joueur pour le moment.";
+ }catch(e){alert(e.message);}
+}
+refresh();
+</script>
+</body>
+</html>
